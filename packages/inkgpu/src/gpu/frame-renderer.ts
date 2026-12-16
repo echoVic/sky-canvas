@@ -82,7 +82,7 @@ export async function renderFrame(
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
       })
     )
-    device.queue.writeBuffer(uniform, 0, frameUniforms(list.width, list.height))
+    device.queue.writeBuffer(uniform, 0, frameUniforms(list.width, list.height, scale))
     const bindGroup = device.createBindGroup({
       layout: cache.uniformLayout,
       entries: [{ binding: 0, resource: { buffer: uniform } }],

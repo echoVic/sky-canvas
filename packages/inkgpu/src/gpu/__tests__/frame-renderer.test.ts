@@ -47,7 +47,8 @@ describe.runIf(gpuDevice)('renderFrame', () => {
     const frame = await renderFrame(device, list(32, 32, [finishBatch(w)]))
     expect(pixelAt(frame, 16, 16)).toEqual([255, 0, 0, 255])
     expect(pixelAt(frame, 1, 1)).toEqual([255, 255, 255, 255])
-    const edge = pixelAt(frame, 23, 16)[1]
+    // 45° 方向的边缘像素：中心距圆心 5.5√2 ≈ 7.78，落在半径 8 的 1px 过渡带内
+    const edge = pixelAt(frame, 21, 21)[1]
     expect(edge).toBeGreaterThan(0)
     expect(edge).toBeLessThan(255)
   })
