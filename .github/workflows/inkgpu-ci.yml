@@ -1,0 +1,77 @@
+name: inkgpu CI
+
+on:
+  push:
+    branches: [ main, feat/inkgpu ]
+    paths:
+      - 'packages/inkgpu/**'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/inkgpu-ci.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'packages/inkgpu/**'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/inkgpu-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: 类型检查与 lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm --filter inkgpu typecheck
+
+      - name: Lint
+        run: pnpm exec biome check packages/inkgpu
+
+      - name: Build
+        run: pnpm --filter inkgpu build
+
+  linux-lavapipe:
+    name: Linux（Mesa lavapipe）测试与黄金图
+    runs-on: ubuntu-latest
+    # 与开发机同一个 Mesa 包：Debian 12 + bookworm-backports 的 Mesa 25（bookworm 自带的 22.3 会被 Dawn 拒绝）
+    container: node:22-bookworm
+    steps:
+      - name: Install Mesa lavapipe
+        run: |
+          echo 'deb http://deb.debian.org/debian bookworm-backports main' \
+            > /etc/apt/sources.list.d/backports.list
+          apt-get update
+          apt-get install -y --no-install-recommends -t bookworm-backports \
+            mesa-vulkan-drivers libvulkan1
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run tests
+        run: bash packages/inkgpu/scripts/linux-test.sh
+
+      - name: Upload golden diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inkgpu-golden-diff
+          path: packages/inkgpu/test/golden/__diff__/
+          if-no-files-found: ignore
