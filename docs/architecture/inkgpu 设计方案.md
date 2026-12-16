@@ -327,6 +327,7 @@ skills/inkgpu/
 | 瓶颈 | 纯 JS 的 PNG 编码约 110ms、JS 生成数据约 64ms/百万，都不在 GPU |
 | `webgpu` 版本 | 0.4.0 在持有 device 的进程自然退出时段错误（exit 139）；改为锁定 0.6.2，退出正常 |
 | Linux lavapipe | bookworm 自带的 Mesa 22.3 被 Dawn 拒绝（缺 shaderUniform*ArrayDynamicIndexing）；bookworm-backports 的 Mesa 25.0.7（LLVM 15，x86_64）：通过 |
+| M0 基准 | 100 万圆 + 100 万线段（图层 0.8），1200×600@2x：热渲染 73–121ms + PNG 78–80ms（合计 152–201ms，首次含预热 674ms）（Apple M2 Pro，Mac14,10，Metal-3） |
 
 ## 12. 成功标准（建议值，待评审确认）
 
