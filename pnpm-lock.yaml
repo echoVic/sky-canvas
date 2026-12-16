@@ -166,6 +166,9 @@ importers:
 
   packages/inkgpu:
     dependencies:
+      '@napi-rs/canvas':
+        specifier: ^0.1.100
+        version: 0.1.100
       d3-color:
         specifier: ^3.1.1
         version: 3.1.1
@@ -5590,7 +5593,6 @@ snapshots:
       '@napi-rs/canvas-linux-x64-musl': 0.1.100
       '@napi-rs/canvas-win32-arm64-msvc': 0.1.100
       '@napi-rs/canvas-win32-x64-msvc': 0.1.100
-    optional: true
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:

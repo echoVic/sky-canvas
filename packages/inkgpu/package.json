@@ -29,6 +29,7 @@
     "test:linux": "bash scripts/linux-remote.sh"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^0.1.100",
     "d3-color": "^3.1.1",
     "webgpu": "0.6.2"
   },
