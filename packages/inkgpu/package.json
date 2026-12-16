@@ -27,6 +27,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:golden:update": "INKGPU_UPDATE_GOLDEN=1 vitest run test/golden",
+    "test:browser": "INKGPU_BROWSER_TEST=1 vitest run test/browser",
     "test:linux": "bash scripts/linux-remote.sh"
   },
   "dependencies": {
@@ -39,7 +40,9 @@
     "@types/node": "^24.3.0",
     "@vitest/coverage-v8": "^4.0.16",
     "@webgpu/types": "^0.1.72",
+    "esbuild": "^0.27.2",
     "pixelmatch": "^7.2.0",
+    "playwright": "1.62.1",
     "typescript": "~5.8.3",
     "vitest": "^4.0.16"
   }
