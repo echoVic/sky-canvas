@@ -16,7 +16,15 @@ export default defineConfig({
       'packages/**/__tests__/**/*.{test,spec}.{js,ts,jsx,tsx}',
       'packages/**/*.{test,spec}.{js,ts,jsx,tsx}',
     ],
-    exclude: ['node_modules', 'dist', 'src/tests/e2e', 'src/tests/integration', 'examples'],
+    exclude: [
+      'node_modules',
+      'dist',
+      'src/tests/e2e',
+      'src/tests/integration',
+      'examples',
+      // inkgpu 用自己的 vitest 配置（node 环境、真实的 @napi-rs/canvas）
+      'packages/inkgpu/**',
+    ],
     coverage: {
       reporter: ['text', 'json', 'html'],
       exclude: [

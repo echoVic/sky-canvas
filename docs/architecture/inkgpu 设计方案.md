@@ -202,7 +202,7 @@ spec ─► ① 求值：channel / transform / 比例尺 ─► ② 布局：刻
 
 ### 6.2 环境要求
 - Node 22+，和仓库一致。
-- macOS 走 Metal；Linux 需要 Vulkan 驱动或 lavapipe。`inkgpu doctor` 负责检测并给出安装提示。
+- macOS 走 Metal；Linux 需要 Vulkan 驱动或 lavapipe，lavapipe 要求 Mesa 足够新（Mesa 25.0 可用，来自 Debian trixie 或 bookworm-backports；bookworm 自带的 22.3 不可用）。`inkgpu doctor` 负责检测并给出安装提示。
 - `webgpu` 包锁定精确版本，升级时必须跑黄金图回归。
 
 ### 6.3 管线缓存
@@ -325,6 +325,8 @@ skills/inkgpu/
 | 100 万 / 500 万实例 | 上传 + 绘制 + 读回：26ms / 154ms（1600×1000，无 MSAA） |
 | 确定性 | 同一台机器上两次渲染逐字节一致 |
 | 瓶颈 | 纯 JS 的 PNG 编码约 110ms、JS 生成数据约 64ms/百万，都不在 GPU |
+| `webgpu` 版本 | 0.4.0 在持有 device 的进程自然退出时段错误（exit 139）；改为锁定 0.6.2，退出正常 |
+| Linux lavapipe | bookworm 自带的 Mesa 22.3 被 Dawn 拒绝（缺 shaderUniform*ArrayDynamicIndexing）；bookworm-backports 的 Mesa 25.0.7（LLVM 15，x86_64）：通过 |
 
 ## 12. 成功标准（建议值，待评审确认）
 

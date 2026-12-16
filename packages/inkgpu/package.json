@@ -1,0 +1,41 @@
+{
+  "name": "inkgpu",
+  "version": "0.0.0",
+  "private": true,
+  "description": "面向编码 agent 的 WebGPU 图表框架",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:linux": "bash scripts/linux-remote.sh"
+  },
+  "dependencies": {
+    "webgpu": "0.6.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "@vitest/coverage-v8": "^4.0.16",
+    "@webgpu/types": "^0.1.72",
+    "typescript": "~5.8.3",
+    "vitest": "^4.0.16"
+  }
+}

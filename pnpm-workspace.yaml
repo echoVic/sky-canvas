@@ -8,3 +8,4 @@ ignoredBuiltDependencies:
 onlyBuiltDependencies:
   - '@heroui/shared-utils'
   - esbuild
+  - webgpu
