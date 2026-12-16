@@ -51,91 +51,97 @@ export async function renderFrame(
   validateDisplayList(list)
   const scale = options.scale ?? 1
   const [width, height] = physicalSize(device, list, scale)
-  const cache = getPipelineCache(device)
-  const visible = list.batches.filter((b) => instanceCount(b) > 0 && b.layerOpacity !== 0)
-  const kinds = new Set<PrimitiveKind>(visible.map((b) => b.kind))
-  const pipelines = new Map(
-    await Promise.all([...kinds].map(async (k) => [k, await cache.primitive(k)] as const))
-  )
-  const needsLayer = visible.some((b) => b.layerOpacity !== undefined && b.layerOpacity < 1)
-  const composite = needsLayer ? await getCompositePipeline(device) : undefined
-
   const disposables: Array<{ destroy(): void }> = []
   const track = <T extends { destroy(): void }>(resource: T): T => {
     disposables.push(resource)
     return resource
   }
-  const usage = GPUTextureUsage.RENDER_ATTACHMENT
-  const size = [width, height]
-  const msaa = track(
-    device.createTexture({ size, format: TARGET_FORMAT, sampleCount: SAMPLE_COUNT, usage })
-  )
-  const resolve = track(
-    device.createTexture({ size, format: TARGET_FORMAT, usage: usage | GPUTextureUsage.COPY_SRC })
-  )
-  const uniform = track(
-    device.createBuffer({
-      size: UNIFORM_BYTES,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    })
-  )
-  device.queue.writeBuffer(uniform, 0, frameUniforms(list.width, list.height))
-  const bindGroup = device.createBindGroup({
-    layout: cache.uniformLayout,
-    entries: [{ binding: 0, resource: { buffer: uniform } }],
-  })
-  let layer: LayerTargets | undefined
-  if (needsLayer) {
-    layer = createLayerTargets(device, width, height)
-    track(layer.msaa)
-    track(layer.resolve)
-  }
-
-  device.pushErrorScope('validation')
-  const encoder = device.createCommandEncoder()
-  const [r, g, b] = list.background
-  const beginMain = (loadOp: GPULoadOp) =>
-    encoder.beginRenderPass({
-      colorAttachments: [
-        {
-          view: msaa.createView(),
-          resolveTarget: resolve.createView(),
-          loadOp,
-          storeOp: 'store',
-          clearValue: { r, g, b, a: 1 },
-        },
-      ],
-    })
-  let pass = beginMain('clear')
-  for (const batch of visible) {
-    const pipeline = pipelines.get(batch.kind)
-    if (!pipeline) continue
-    const uploaded: UploadedBatch = uploadBatch(
-      device,
-      batch,
-      pipeline,
-      toScissor(batch.clip, scale, width, height)
-    )
-    for (const chunk of uploaded.chunks) track(chunk.buffer)
-    if (uploaded.scissor[2] === 0 || uploaded.scissor[3] === 0) continue
-    if (layer && composite && batch.layerOpacity !== undefined && batch.layerOpacity < 1) {
-      pass.end()
-      const layerPass = beginLayerPass(encoder, layer)
-      drawBatch(layerPass, cache, bindGroup, uploaded)
-      layerPass.end()
-      pass = beginMain('load')
-      track(drawComposite(device, pass, composite, layer, batch.layerOpacity))
-    } else {
-      drawBatch(pass, cache, bindGroup, uploaded)
-    }
-  }
-  pass.end()
-  device.queue.submit([encoder.finish()])
-  const error = await device.popErrorScope()
+  // 只在 pushErrorScope 之后为 true；成功路径在 popErrorScope 之前置 false，保证只弹出一次
+  let scopeOpen = false
   try {
+    const cache = getPipelineCache(device)
+    const visible = list.batches.filter((b) => instanceCount(b) > 0 && b.layerOpacity !== 0)
+    const kinds = new Set<PrimitiveKind>(visible.map((b) => b.kind))
+    const pipelines = new Map(
+      await Promise.all([...kinds].map(async (k) => [k, await cache.primitive(k)] as const))
+    )
+    const needsLayer = visible.some((b) => b.layerOpacity !== undefined && b.layerOpacity < 1)
+    const composite = needsLayer ? await getCompositePipeline(device) : undefined
+
+    const usage = GPUTextureUsage.RENDER_ATTACHMENT
+    const size = [width, height]
+    const msaa = track(
+      device.createTexture({ size, format: TARGET_FORMAT, sampleCount: SAMPLE_COUNT, usage })
+    )
+    const resolve = track(
+      device.createTexture({ size, format: TARGET_FORMAT, usage: usage | GPUTextureUsage.COPY_SRC })
+    )
+    const uniform = track(
+      device.createBuffer({
+        size: UNIFORM_BYTES,
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+      })
+    )
+    device.queue.writeBuffer(uniform, 0, frameUniforms(list.width, list.height))
+    const bindGroup = device.createBindGroup({
+      layout: cache.uniformLayout,
+      entries: [{ binding: 0, resource: { buffer: uniform } }],
+    })
+    let layer: LayerTargets | undefined
+    if (needsLayer) {
+      layer = createLayerTargets(device, width, height)
+      track(layer.msaa)
+      track(layer.resolve)
+    }
+
+    device.pushErrorScope('validation')
+    scopeOpen = true
+    const encoder = device.createCommandEncoder()
+    const [r, g, b] = list.background
+    const beginMain = (loadOp: GPULoadOp) =>
+      encoder.beginRenderPass({
+        colorAttachments: [
+          {
+            view: msaa.createView(),
+            resolveTarget: resolve.createView(),
+            loadOp,
+            storeOp: 'store',
+            clearValue: { r, g, b, a: 1 },
+          },
+        ],
+      })
+    let pass = beginMain('clear')
+    for (const batch of visible) {
+      const pipeline = pipelines.get(batch.kind)
+      if (!pipeline) continue
+      const uploaded: UploadedBatch = uploadBatch(
+        device,
+        batch,
+        pipeline,
+        toScissor(batch.clip, scale, width, height)
+      )
+      for (const chunk of uploaded.chunks) track(chunk.buffer)
+      if (uploaded.scissor[2] === 0 || uploaded.scissor[3] === 0) continue
+      if (layer && composite && batch.layerOpacity !== undefined && batch.layerOpacity < 1) {
+        pass.end()
+        const layerPass = beginLayerPass(encoder, layer)
+        drawBatch(layerPass, cache, bindGroup, uploaded)
+        layerPass.end()
+        pass = beginMain('load')
+        track(drawComposite(device, pass, composite, layer, batch.layerOpacity))
+      } else {
+        drawBatch(pass, cache, bindGroup, uploaded)
+      }
+    }
+    pass.end()
+    device.queue.submit([encoder.finish()])
+    scopeOpen = false
+    const error = await device.popErrorScope()
     if (error) throw new Error(`inkgpu 内部错误（GPU 校验失败）：${error.message}`)
     return { width, height, pixels: await readTexturePixels(device, resolve) }
   } finally {
+    // 异常路径：弹出错误作用域但丢弃结果，原始异常仍然抛出
+    if (scopeOpen) await device.popErrorScope().catch(() => null)
     for (const resource of disposables) resource.destroy()
   }
 }
