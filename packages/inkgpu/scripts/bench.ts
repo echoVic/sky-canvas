@@ -1,7 +1,7 @@
 // M0 性能基准：100 万点散点 + 100 万段折线，1200×600 @2x，从显示列表就绪到 PNG 字节（设计方案 §12）。
 // 运行：pnpm --filter inkgpu bench
 import { createWriter, finishBatch, pushCircle, pushSegment } from '../src/display/builders.js'
-import type { DisplayList } from '../src/display/types.js'
+import { type DisplayList, STRIDE } from '../src/display/types.js'
 import { renderFrame } from '../src/gpu/frame-renderer.js'
 import { getNodeGpu } from '../src/gpu/node-device.js'
 import { encodePNG } from '../src/output/png.js'
@@ -50,11 +50,19 @@ console.log(
 )
 const list = scene()
 t0 = t()
-await renderFrame(device, {
-  ...list,
-  batches: list.batches.map((b) => ({ ...b, instances: b.instances.subarray(0, 0) })),
-})
-console.log(`warmup（编译管线）${(t() - t0).toFixed(0)}ms`)
+// 预热帧：每个批次只留 1 个实例（kind、layerOpacity、scale 与正式帧相同），让管线在这里编译
+await renderFrame(
+  device,
+  {
+    ...list,
+    batches: list.batches.map((b) => ({
+      ...b,
+      instances: b.instances.subarray(0, STRIDE[b.kind]),
+    })),
+  },
+  { scale: 2 }
+)
+console.log(`warmup（每批 1 个实例，编译管线）${(t() - t0).toFixed(0)}ms`)
 for (let run = 0; run < 3; run++) {
   t0 = t()
   const frame = await renderFrame(device, list, { scale: 2 })
